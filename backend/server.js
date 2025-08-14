@@ -1,10 +1,14 @@
+require('module-alias/register');
 require('dotenv').config();
 const express = require('express');
 const testRoutes = require('@routes/testRoutes');
 const wModelRoutes = require('@routes/wModelRoutes');
 const dataBase = require('@config/dataBase');
 const app = express();
-
+const cors = require('cors');
+app.use(cors({
+  origin: 'http://localhost:3000'
+}));
 app.use(express.json());
 
 // Подключение маршрутов из файла

@@ -1,4 +1,5 @@
-import { useState } from 'react'; 
+import { useState, useContext } from 'react';
+import { ModelContext } from '../modelsCom/ModelContext';
 import {
   AppBar,
   Toolbar,
@@ -24,19 +25,17 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 
-const Header = ({ 
+const Header = ({
   hideHead, 
   setHideHead, 
   hideModels, 
-  setHideModels, 
-  selectedBrand, 
-  setSelectedBrand,
-  brands, 
+  setHideModels,
   themeMode,
   setThemeMode,
   modelSorting,
   setModelSorting
 }) => {
+  const { brand, setBrand, brands } = useContext(ModelContext);
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [associationsOpen, setAssociationsOpen] = useState(false);
@@ -46,7 +45,7 @@ const Header = ({
   };
 
   const handleBrandChange = (event) => {
-    setSelectedBrand(event.target.value);
+    setBrand(event.target.value);
   };
 
   const handleThemeChange = (event) => {
@@ -86,20 +85,25 @@ const Header = ({
           <InputLabel id="brand-select-label">Бренд</InputLabel>
           <Select
             labelId="brand-select-label"
-            value={selectedBrand || ''}
+            value={brand || ''}
             label="Бренд"
             onChange={handleBrandChange}
           >
             <MenuItem value="">
               <em>Выберите бренд</em>
             </MenuItem>
-            {brands.map((brand) => (
-              <MenuItem key={brand.brand_id} value={brand.brand_id}>
-                {brand.brand}
+            {brands.map((brandObj) => (
+              <MenuItem key={brandObj.brand_id} value={brandObj.brand}>
+                {brandObj.brand}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
+
+        {/* Вывод бренда большими буквами */}
+        <Box sx={{ mx: 2, fontWeight: 'bold', fontSize: 18 }}>
+          {brand && brands.find(b => b.brand_id === brand)?.brand?.toUpperCase()}
+        </Box>
 
         {/* Кнопка назад */}
         <Tooltip title="Назад">

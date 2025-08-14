@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useContext } from 'react';
+import { ModelContext } from './ModelContext';
 import {
   Card,
   CardContent,
@@ -16,34 +17,43 @@ import {
 } from '@mui/material';
 import { ExpandLess, ExpandMore } from '@mui/icons-material';
 
-const Models = ({ data, globalSort }) => {
-  data = [
-    {
-      "category": "Кроссовки",
-      "models": [
-        { "id": 1, "name": "AirMax", "sku": "AX123" },
-        { "id": 2, "name": "RunnerPro", "sku": "RP456" }
-      ]
-    },
-    {
-      "category": "Ботинки",
-      "models": [
-        { "id": 3, "name": "WinterBoot", "sku": "WB789" }
-      ]
-    }
-  ]
+const Models = () => {
+  const { models, selectArticle, selectedArticles } = useContext(ModelContext);
 
   const [collapsedCategories, setCollapsedCategories] = useState({});
-  const [selectedModels, setSelectedModels] = useState({});
   const [categorySort, setCategorySort] = useState({});
 
-  // Обработка клика по чекбоксу модели
-  const toggleModelSelection = (modelId) => {
-    setSelectedModels((prev) => ({
-      ...prev,
-      [modelId]: !prev[modelId]
-    }));
-  };
+  // Преобразование данных в нужный формат и сортировка
+  const sortedCategories = useMemo(() => {
+    if (!models || !models.categories) return [];
+
+    return models.categories.map(cat => {
+      // Преобразуем articles в формат models
+      let categoryModels = [];
+      cat.articles.forEach(article => {
+        article.sizes.forEach(size => {
+          categoryModels.push({
+            id: size.model_id,
+            article: article.article,
+            size: size.size
+          });
+        });
+      });
+
+      // Применяем сортировку для категории
+      const sortType = categorySort[cat.name];
+      if (sortType === 'name') {
+        categoryModels.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sortType === 'sku') {
+        categoryModels.sort((a, b) => a.sku.localeCompare(b.sku));
+      }
+
+      return {
+        category: cat.name,
+        models: categoryModels
+      };
+    });
+  }, [models, categorySort]);
 
   // Обработка сворачивания/разворачивания категорий
   const toggleCategoryCollapse = (category) => {
@@ -53,30 +63,13 @@ const Models = ({ data, globalSort }) => {
     }));
   };
 
-  // Функция сортировки моделей
-  const sortModels = (models, sortType) => {
-    switch (sortType) {
-      case 'name':
-        return [...models].sort((a, b) => a.name.localeCompare(b.name));
-      case 'sku':
-        return [...models].sort((a, b) => a.sku.localeCompare(b.sku));
-      default:
-        return models;
-    }
-  };
-
-  // Применяем глобальную сортировку категорий
-  const sortedCategories = useMemo(() => {
-    if (globalSort === 'categoryName') {
-      return [...data].sort((a, b) =>
-        a.category.localeCompare(b.category)
-      );
-    }
-    return data;
-  }, [data, globalSort]);
+  if (!models || !models.categories) {
+    return <Box sx={{ p: 2 }}><Typography>Нет данных для отображения</Typography></Box>;
+  }
 
   return (
     <Box sx={{ p: 2 }}>
+      <Typography variant="h5" sx={{ mb: 2 }}>Модели бренда {models.brand}</Typography>
       <Grid container spacing={2}>
         {sortedCategories.map((cat) => (
           <Grid item xs={12} md={6} lg={4} key={cat.category}>
@@ -118,21 +111,25 @@ const Models = ({ data, globalSort }) => {
                 {/* Список моделей с анимацией сворачивания */}
                 <Collapse in={!collapsedCategories[cat.category]}>
                   <Box sx={{ mt: 1 }}>
-                    {sortModels(cat.models, categorySort[cat.category]).map((model) => (
+                    {cat.models.map((model) => (
                       <FormControlLabel
                         key={model.id}
                         control={
                           <Checkbox
-                            checked={!!selectedModels[model.id]}
-                            onChange={() => toggleModelSelection(model.id)}
+                            checked={selectedArticles.includes(model.article)}
+                            onChange={() => selectArticle(model.article)}
                           />
                         }
-                        label={`${model.sku} — ${model.name}`}
+                        label={`${model.article}`}
                         sx={{
                           display: 'flex',
                           justifyContent: 'space-between',
                           width: '100%',
-                          m: 0
+                          m: 0,
+                          '& .MuiFormControlLabel-label': {
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }
                         }}
                       />
                     ))}
